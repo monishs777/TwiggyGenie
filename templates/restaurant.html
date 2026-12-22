@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Menu - Twiggy Genie{% endblock %}
+{% block content %}
+<div style="margin-bottom: 1rem;">
+  <a href="/" style="color: var(--primary); text-decoration: none; font-weight: 600;">← Back to Restaurants</a>
+</div>
+<div id="restaurant-header" class="card" style="margin-bottom: 1.5rem;">Loading...</div>
+<div id="menu-alert"></div>
+<div id="menu-list" class="grid"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const RESTAURANT_ID = {{ restaurant_id }};
+
+async function loadMenu() {
+  try {
+    const data = await apiFetch(`/api/restaurants/${RESTAURANT_ID}/menu`);
+    const r = data.restaurant;
+    document.getElementById("restaurant-header").innerHTML = `
+      <div class="flex-between">
+        <div>
+          <h2>${r.name}</h2>
+          <p style="color: var(--muted);">${r.cuisine} • ⭐ ${r.rating} • ${r.delivery_time}</p>
+        </div>
+        <a href="/cart" class="btn btn-primary">View Cart</a>
+      </div>`;
+
+    document.getElementById("menu-list").innerHTML = data.menu
+      .map(
+        (item) => `
+      <div class="card">
+        <div class="flex-between">
+          <span class="tag ${item.is_veg ? "tag-veg" : "tag-nonveg"}">${item.is_veg ? "VEG" : "NON-VEG"}</span>
+          <span style="font-weight: 700;">₹${item.price.toFixed(2)}</span>
+        </div>
+        <h3 style="margin: 0.5rem 0 0.25rem;">${item.name}</h3>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.75rem;">${item.description}</p>
+        ${item.allergens ? `<p style="font-size:0.8rem; color: var(--muted); margin-bottom:0.5rem;">Allergens: ${item.allergens}</p>` : ""}
+        ${
+          item.is_safe_for_user
+            ? `<button class="btn btn-primary btn-sm" onclick="addToCart(${item.id})">Add to Cart +</button>`
+            : `<div class="tag tag-warn">${item.safety_warning}</div>`
+        }
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    document.getElementById("menu-alert").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function addToCart(menuItemId) {
+  const alertEl = document.getElementById("menu-alert");
+  try {
+    const res = await apiFetch("/api/cart", {
+      method: "POST",
+      body: JSON.stringify({ menu_item_id: menuItemId, quantity: 1 }),
+    });
+    alertEl.innerHTML = `<div class="alert alert-success">Added "${res.item_name}" to cart!</div>`;
+    updateCartBadge();
+  } catch (err) {
+    alertEl.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+loadMenu();
+</script>
+{% endblock %}

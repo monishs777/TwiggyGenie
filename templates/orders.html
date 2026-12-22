@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}My Orders - Twiggy Genie{% endblock %}
+{% block content %}
+<h1 style="margin-bottom: 1rem;">My Orders & Tracking</h1>
+<div id="orders-alert"></div>
+<div id="orders-list">Loading orders...</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const params = new URLSearchParams(window.location.search);
+if (params.get("placed")) {
+  document.getElementById("orders-alert").innerHTML =
+    `<div class="alert alert-success">Order #${params.get("placed")} placed successfully!</div>`;
+}
+
+async function loadOrders() {
+  const container = document.getElementById("orders-list");
+  try {
+    const data = await apiFetch("/api/orders");
+    const orders = data.orders || [];
+    if (!orders.length) {
+      container.innerHTML = `<div class="card"><p>You haven't placed any orders yet. <a href="/">Order now!</a></p></div>`;
+      return;
+    }
+
+    container.innerHTML = orders
+      .map(
+        (o) => `
+      <div class="card" style="margin-bottom: 1rem;">
+        <div class="flex-between">
+          <div>
+            <strong>Order #${o.id}</strong>
+            <span class="tag ${o.status === "cancelled" ? "tag-nonveg" : "tag-veg"}" style="margin-left:0.5rem;">
+              ${o.status.toUpperCase()}
+            </span>
+          </div>
+          <strong>₹${o.total.toFixed(2)}</strong>
+        </div>
+        <p style="color: var(--muted); font-size: 0.85rem; margin: 0.35rem 0;">
+          Address: ${o.delivery_address} • Placed: ${o.created_at}
+        </p>
+        <ul style="margin: 0.5rem 0 0.75rem 1.25rem; font-size: 0.92rem;">
+          ${o.items.map((i) => `<li>${i.name} × ${i.quantity} (₹${i.line_total.toFixed(2)})</li>`).join("")}
+        </ul>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="btn btn-outline btn-sm" onclick="trackOrder(${o.id})">Refresh Status</button>
+          ${
+            o.status !== "cancelled" && o.status !== "delivered"
+              ? `<button class="btn btn-danger btn-sm" onclick="cancelOrder(${o.id})">Cancel Order</button>`
+              : ""
+          }
+        </div>
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    container.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function trackOrder(orderId) {
+  const res = await apiFetch(`/api/orders/${orderId}`);
+  document.getElementById("orders-alert").innerHTML =
+    `<div class="alert alert-success">Order #${res.id} status: <strong>${res.status.toUpperCase()}</strong></div>`;
+  loadOrders();
+}
+
+async function cancelOrder(orderId) {
+  try {
+    await apiFetch(`/api/orders/${orderId}/cancel`, { method: "POST" });
+    document.getElementById("orders-alert").innerHTML =
+      `<div class="alert alert-success">Order #${orderId} has been cancelled.</div>`;
+    loadOrders();
+  } catch (err) {
+    document.getElementById("orders-alert").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+loadOrders();
+</script>
+{% endblock %}

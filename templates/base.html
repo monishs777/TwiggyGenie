@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Twiggy Genie{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">🧞 Twiggy Genie</a>
+    {% if session.get('user_id') %}
+    <div class="nav-links">
+      <a href="/">Restaurants</a>
+      <a href="/chat">AI Genie</a>
+      <a href="/cart">Cart <span id="cart-badge" class="badge">0</span></a>
+      <a href="/orders">My Orders</a>
+      <a href="/profile">Profile</a>
+      <button onclick="logoutUser()">Logout</button>
+    </div>
+    {% endif %}
+  </nav>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Order Preview & Checkout - Twiggy Genie{% endblock %}
+{% block content %}
+<h1 style="margin-bottom: 1rem;">Order Preview & Checkout</h1>
+<div id="checkout-alert"></div>
+<div id="checkout-card" class="card">Generating order preview...</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentConfirmationId = null;
+let requiresHighValue = false;
+
+async function loadPreview() {
+  const card = document.getElementById("checkout-card");
+  try {
+    const preview = await apiFetch("/api/orders/preview", { method: "POST" });
+    currentConfirmationId = preview.confirmation_id;
+    requiresHighValue = preview.requires_high_value_confirm;
+
+    const itemsHtml = preview.items
+      .map(
+        (i) => `<div class="flex-between" style="padding:0.4rem 0;">
+          <span>${i.name} × ${i.quantity}</span>
+          <span>₹${i.line_total.toFixed(2)}</span>
+        </div>`
+      )
+      .join("");
+
+    card.innerHTML = `
+      <p style="color: var(--muted); font-size: 0.85rem;">Confirmation ID: <strong>${preview.confirmation_id}</strong></p>
+      <p style="margin: 0.5rem 0;">Delivery Address: <strong>${preview.delivery_address}</strong></p>
+      <hr style="margin: 0.75rem 0; border: none; border-top: 1px solid var(--border);" />
+      ${itemsHtml}
+      <hr style="margin: 0.75rem 0; border: none; border-top: 1px solid var(--border);" />
+      <div class="flex-between"><span>Subtotal</span><span>₹${preview.subtotal.toFixed(2)}</span></div>
+      <div class="flex-between"><span>Delivery Fee</span><span>₹${preview.delivery_fee.toFixed(2)}</span></div>
+      <div class="flex-between" style="font-size:1.2rem; font-weight:700; margin-top:0.5rem;">
+        <span>Total</span><span>₹${preview.total.toFixed(2)}</span>
+      </div>
+      ${
+        requiresHighValue
+          ? `<div class="alert alert-error" style="margin-top:1rem;">
+              <label style="display:flex; gap:0.5rem; align-items:center;">
+                <input type="checkbox" id="high-value-check" />
+                This order exceeds ₹2,000. I confirm I want to place this high-value order.
+              </label>
+            </div>`
+          : ""
+      }
+      <button class="btn btn-primary" style="width:100%; margin-top:1rem;" onclick="placeOrder()">Confirm & Place Order</button>
+    `;
+  } catch (err) {
+    card.innerHTML = `<div class="alert alert-error">${err.message}</div><a href="/profile" class="btn btn-outline">Update Profile Address</a>`;
+  }
+}
+
+async function placeOrder() {
+  const alertEl = document.getElementById("checkout-alert");
+  const confirmHighValue = requiresHighValue
+    ? document.getElementById("high-value-check")?.checked || false
+    : false;
+
+  try {
+    const res = await apiFetch("/api/orders/place", {
+      method: "POST",
+      body: JSON.stringify({
+        confirmation_id: currentConfirmationId,
+        confirm_high_value: confirmHighValue,
+      }),
+    });
+    updateCartBadge();
+    window.location.href = `/orders?placed=${res.order_id}`;
+  } catch (err) {
+    alertEl.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+loadPreview();
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Restaurants - Twiggy Genie{% endblock %}
+{% block content %}
+<div class="flex-between" style="margin-bottom: 1rem;">
+  <h1>Restaurants Near You</h1>
+  <a href="/chat" class="btn btn-primary">Ask AI Genie ✨</a>
+</div>
+
+<div class="search-bar">
+  <input type="text" id="search-input" class="input" placeholder="Search restaurants or cuisines (e.g., Pizza, Biryani, South Indian)..." />
+  <label style="display:flex; align-items:center; gap:0.4rem; font-weight:500;">
+    <input type="checkbox" id="veg-only" onchange="loadRestaurants()" /> Pure Veg Only
+  </label>
+  <button class="btn btn-primary" onclick="loadRestaurants()">Search</button>
+</div>
+
+<div id="restaurants-grid" class="grid"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadRestaurants() {
+  const q = document.getElementById("search-input").value.trim();
+  const vegOnly = document.getElementById("veg-only").checked;
+  const grid = document.getElementById("restaurants-grid");
+  grid.innerHTML = "<p>Loading restaurants...</p>";
+
+  try {
+    const data = await apiFetch(`/api/restaurants?q=${encodeURIComponent(q)}&veg_only=${vegOnly}`);
+    const list = data.restaurants || [];
+    if (!list.length) {
+      grid.innerHTML = "<p>No restaurants found matching your search.</p>";
+      return;
+    }
+    grid.innerHTML = list
+      .map(
+        (r) => `
+      <div class="card restaurant-card" onclick="window.location.href='/restaurant/${r.id}'">
+        <div class="emoji-banner">${r.image_emoji}</div>
+        <h3>${r.name}</h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0;">${r.cuisine}</p>
+        <div class="flex-between" style="margin-top: 0.75rem; font-size: 0.88rem;">
+          <span>⭐ ${r.rating} • ${r.delivery_time}</span>
+          ${r.is_veg_only ? '<span class="tag tag-veg">Pure Veg</span>' : '<span class="tag tag-nonveg">Veg & Non-Veg</span>'}
+        </div>
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    grid.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+document.getElementById("search-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") loadRestaurants();
+});
+
+loadRestaurants();
+</script>
+{% endblock %}

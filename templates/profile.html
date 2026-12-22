@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Profile - Twiggy Genie{% endblock %}
+{% block content %}
+<div style="max-width: 560px; margin: 0 auto;">
+  <h1 style="margin-bottom: 1rem;">Your Profile</h1>
+  <div id="profile-alert"></div>
+  <form class="card" onsubmit="saveProfile(event)">
+    <label>Full Name</label>
+    <input type="text" id="prof-name" class="input" required />
+    <label>Email</label>
+    <input type="email" id="prof-email" class="input" disabled />
+    <label>Delivery Address</label>
+    <textarea id="prof-address" class="input" rows="2" placeholder="Enter your delivery address"></textarea>
+    <label>Dietary Preference</label>
+    <select id="prof-diet" class="input">
+      <option value="none">No Preference</option>
+      <option value="vegetarian">Vegetarian</option>
+      <option value="vegan">Vegan</option>
+      <option value="jain">Jain</option>
+      <option value="non-veg">Non-Vegetarian</option>
+    </select>
+    <label>Allergies (comma-separated, e.g., peanuts, dairy, gluten, shellfish)</label>
+    <input type="text" id="prof-allergies" class="input" placeholder="peanuts, dairy" />
+    <button type="submit" class="btn btn-primary">Save Profile</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadProfile() {
+  const user = await apiFetch("/api/profile");
+  document.getElementById("prof-name").value = user.name || "";
+  document.getElementById("prof-email").value = user.email || "";
+  document.getElementById("prof-address").value = user.address || "";
+  document.getElementById("prof-diet").value = user.dietary_preference || "none";
+  document.getElementById("prof-allergies").value = user.allergies || "";
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const alertEl = document.getElementById("profile-alert");
+  try {
+    await apiFetch("/api/profile", {
+      method: "PUT",
+      body: JSON.stringify({
+        name: document.getElementById("prof-name").value,
+        address: document.getElementById("prof-address").value,
+        dietary_preference: document.getElementById("prof-diet").value,
+        allergies: document.getElementById("prof-allergies").value,
+      }),
+    });
+    alertEl.innerHTML = `<div class="alert alert-success">Profile saved!</div>`;
+  } catch (err) {
+    alertEl.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+loadProfile();
+</script>
+{% endblock %}
