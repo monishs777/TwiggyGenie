@@ -18,3 +18,9 @@ Twiggy Genie is composed of three main layers:
 3. If `total > ₹2,000`, `requires_high_value_confirm` is set to `True`.
 4. `place_order` validates `confirmation_id` ownership, expiry (`expires_at`), restaurant open status, and `confirm_high_value` before creating the order in `orders` and clearing `cart_items`.
 5. `app.py` communicates with `mcp_server.py` over authenticated Streamable HTTP (`/mcp` with `Authorization: Bearer <MCP_BEARER_TOKEN>`).
+
+## Production Deployment (Render)
+- Deployed as a single Render Web Service via `start.sh`:
+  - `uvicorn mcp_server:app --host 127.0.0.1 --port 8000` runs internally.
+  - `gunicorn app:app --bind 0.0.0.0:$PORT` serves the public web app and connects to `http://127.0.0.1:8000/mcp` with bearer-token auth.
+- Both processes share the same SQLite database at `/var/data/twiggy_genie.db` with WAL mode (`PRAGMA journal_mode=WAL;`) enabled for safe concurrent access.

@@ -57,3 +57,17 @@ Demo credentials: `demo@twiggygenie.in` / `demo123`
 python evaluate.py
 ```
 Runs 25 ordering scenarios and reports pass/fail counts, constraint violations, tool calls, and latency.
+
+## Deploying on Render (Single Web Service)
+Deploy as **one Render Web Service** with a **Persistent Disk** so Flask and the MCP server share the same SQLite database:
+
+- **Build Command**: `pip install -r requirements.txt`
+- **Start Command**: `bash start.sh`
+- **Persistent Disk**: Mount Path `/var/data` (1 GB)
+- **Environment Variables**:
+  - `DATABASE_PATH=/var/data/twiggy_genie.db`
+  - `MCP_SERVER_URL=http://127.0.0.1:8000/mcp`
+  - `MCP_BEARER_TOKEN=<your-secret-token>`
+  - `FLASK_SECRET_KEY=<your-random-secret>`
+  - `GEMINI_API_KEY=<your-gemini-key>`
+  - `GEMINI_MODEL=gemini-2.5-flash`

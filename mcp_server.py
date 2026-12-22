@@ -13,7 +13,7 @@ from safety import check_item_safety, requires_high_value_confirmation
 
 load_dotenv()
 
-MCP_PORT = int(os.getenv("MCP_PORT", "8000"))
+MCP_PORT = int(os.getenv("PORT", os.getenv("MCP_PORT", "8000")))
 MCP_BEARER_TOKEN = os.getenv("MCP_BEARER_TOKEN", "twiggy-genie-secret-token-2026")
 DELIVERY_FEE = 40.0
 
@@ -366,6 +366,7 @@ def create_app():
     return starlette_app
 
 
+app = create_app()
+
 if __name__ == "__main__":
-    app = create_app()
-    uvicorn.run(app, host="127.0.0.1", port=MCP_PORT)
+    uvicorn.run(app, host="0.0.0.0", port=MCP_PORT)

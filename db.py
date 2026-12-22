@@ -7,9 +7,10 @@ DATABASE_PATH = os.getenv("DATABASE_PATH", "twiggy_genie.db")
 
 def get_db_connection():
     """Return a SQLite connection with row_factory set to sqlite3.Row."""
-    conn = sqlite3.connect(DATABASE_PATH)
+    conn = sqlite3.connect(DATABASE_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA journal_mode=WAL;")
     return conn
 
 
